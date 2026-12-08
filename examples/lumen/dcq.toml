@@ -1,0 +1,151 @@
+title = "Lumen Books - data catalog (synthetic demo)"
+
+[source]
+type = "csv_dir"
+path = "data"
+
+[run]
+reference_date = "2025-04-01"   # fixed so the demo is reproducible; defaults to today
+
+# ---------------------------------------------------------------- catalog metadata
+[[table]]
+name = "customers"
+description = "One row per customer."
+owner = "crm-team"
+[table.columns.email]
+description = "Contact email."
+pii = true
+[table.columns.first_name]
+pii = true
+[table.columns.last_name]
+pii = true
+# `phone` is intentionally NOT declared: the profiler flags it as suspected PII.
+
+[[table]]
+name = "products"
+description = "Book catalogue."
+owner = "merchandising"
+
+[[table]]
+name = "orders"
+description = "One row per order line."
+owner = "sales-ops"
+
+[[table]]
+name = "daily_sales"
+description = "Revenue per day and category (derived from orders)."
+owner = "analytics"
+
+[[table]]
+name = "customer_value"
+description = "Orders and revenue per customer (derived)."
+owner = "analytics"
+
+# ---------------------------------------------------------------- checks
+[[check]]
+type = "unique"
+table = "customers"
+column = "customer_id"
+
+[[check]]
+type = "not_null"
+table = "customers"
+column = "email"
+severity = "warn"
+
+[[check]]
+type = "regex"
+table = "customers"
+column = "email"
+pattern = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"
+
+[[check]]
+type = "accepted_values"
+table = "customers"
+column = "country"
+values = ["ES", "IE", "PT", "FR", "IT", "NL"]
+
+[[check]]
+type = "range"
+table = "customers"
+column = "signup_date"
+max = "2025-04-01"
+
+[[check]]
+type = "range"
+table = "products"
+column = "list_price"
+min = 0
+
+[[check]]
+type = "unique"
+table = "products"
+column = "product_id"
+
+[[check]]
+type = "unique"
+table = "orders"
+column = "order_id"
+
+[[check]]
+type = "relationships"
+table = "orders"
+column = "customer_id"
+ref_table = "customers"
+ref_column = "customer_id"
+
+[[check]]
+type = "relationships"
+table = "orders"
+column = "product_id"
+ref_table = "products"
+ref_column = "product_id"
+
+[[check]]
+type = "range"
+table = "orders"
+column = "qty"
+min = 1
+
+[[check]]
+type = "accepted_values"
+table = "orders"
+column = "status"
+values = ["paid", "cancelled", "refunded"]
+
+[[check]]
+type = "expression"
+table = "orders"
+expression = "ABS(revenue - qty * unit_price) < 0.005"
+severity = "warn"
+
+[[check]]
+type = "freshness"
+table = "orders"
+column = "order_date"
+max_age_days = 3
+
+[[check]]
+type = "freshness"
+table = "daily_sales"
+column = "ds"
+max_age_days = 3
+
+[[check]]
+type = "row_count"
+table = "daily_sales"
+min = 1
+
+# ---------------------------------------------------------------- lineage
+[[lineage]]
+from = "orders"
+to = "daily_sales"
+[[lineage]]
+from = "products"
+to = "daily_sales"
+[[lineage]]
+from = "orders"
+to = "customer_value"
+[[lineage]]
+from = "customers"
+to = "customer_value"
