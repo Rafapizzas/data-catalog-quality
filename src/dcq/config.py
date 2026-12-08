@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import tomllib
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -145,7 +145,7 @@ def load(path: str | Path) -> Config:
     run = _mapping(raw, "run")
     _reject_unknown(run, {"reference_date"}, "[run]")
     try:
-        default_ref = date.today()
+        default_ref = datetime.now().astimezone().date()  # local calendar day
         ref = date.fromisoformat(str(run.get("reference_date", default_ref)))
     except ValueError as exc:
         raise ConfigError("run.reference_date must be YYYY-MM-DD") from exc
