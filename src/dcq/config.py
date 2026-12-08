@@ -145,7 +145,7 @@ def load(path: str | Path) -> Config:
     run = _mapping(raw, "run")
     _reject_unknown(run, {"reference_date"}, "[run]")
     try:
-        default_ref = date.today()  # noqa: DTZ011 - local calendar day is what "today" means here
+        default_ref = date.today()
         ref = date.fromisoformat(str(run.get("reference_date", default_ref)))
     except ValueError as exc:
         raise ConfigError("run.reference_date must be YYYY-MM-DD") from exc
